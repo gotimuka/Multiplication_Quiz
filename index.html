@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiplication Master Pro</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; justify-content: center; padding-top: 50px; background-color: #eef2f3; }
+        .card { background: white; padding: 2.5rem; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        h2 { color: #333; margin-bottom: 20px; }
+        input { padding: 12px; width: 80px; font-size: 1.2rem; margin: 15px; border: 2px solid #ddd; border-radius: 8px; text-align: center; }
+        input:focus { border-color: #007bff; outline: none; }
+        button { padding: 12px 24px; background-color: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: bold; transition: 0.2s; }
+        button:hover { background-color: #0056b3; transform: translateY(-1px); }
+        .hidden { display: none; }
+        #feedback { margin-top: 20px; font-size: 1.1rem; height: 1.5rem; }
+        #progress { color: #666; font-size: 0.9rem; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div id="setup-step">
+        <h2>Quiz Settings</h2>
+        <p>Enter max table (1-12):</p>
+        <input type="number" id="max-num" min="1" max="12" value="12">
+        <br>
+        <button onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div id="quiz-step" class="hidden">
+        <p id="progress">Question 1 of 10</p>
+        <h1 id="question-text">-- x --</h1>
+        <input type="number" id="user-answer" placeholder="?">
+        <br>
+        <button id="submit-btn" onclick="checkAnswer()">Submit</button>
+        <div id="feedback"></div>
+    </div>
+
+    <div id="result-step" class="hidden">
+        <h2>Quiz Complete!</h2>
+        <h1 id="final-score" style="color: #007bff;">0/10</h1>
+        <p id="final-comment"></p>
+        <button onclick="location.reload()">Restart</button>
+    </div>
+</div>
+
+<script>
+    let maxTable, currentQuestion = 0, score = 0, correctAnswer;
+    let easyQuestionCount = 0; // Tracks questions involving 1 or 10
+
+    function startQuiz() {
+        maxTable = parseInt(document.getElementById('max-num').value);
+        if (isNaN(maxTable) || maxTable < 1 || maxTable > 12) {
+            alert("Please enter a valid number between 1 and 12");
+            return;
+        }
+        document.getElementById('setup-step').classList.add('hidden');
+        document.getElementById('quiz-step').classList.remove('hidden');
+        generateQuestion();
+    }
+
+    function generateQuestion() {
+        if (currentQuestion >= 10) {
+            showResults();
+            return;
+        }
+
+        currentQuestion++;
+        document.getElementById('progress').innerText = `Question ${currentQuestion} of 10`;
+        document.getElementById('user-answer').value = '';
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('user-answer').focus();
+
+        let n1, n2;
+        let isEasy = true;
+
+        // Loop until we find a valid question based on your rules
+        while (isEasy) {
+            n1 = Math.floor(Math.random() * maxTable) + 1;
+            n2 = Math.floor(Math.random() * 12) + 1;
+
+            const involvesEasyNum = (n1 === 1 || n1 === 10 || n2 === 1 || n2 === 10);
+
+            if (involvesEasyNum) {
+                // Only allow if we haven't hit the limit (1)
+                if (easyQuestionCount < 1) {
+                    easyQuestionCount++;
+                    isEasy = false;
+                }
+                // Otherwise, the loop continues and "re-rolls"
+            } else {
+                // Not an easy number, so it's a good question
+                isEasy = false;
+            }
+        }
+
+        correctAnswer = n1 * n2;
+        document.getElementById('question-text').innerText = `${n1} × ${n2}`;
+    }
+
+    function checkAnswer() {
+        const input = document.getElementById('user-answer');
+        const userVal = parseInt(input.value);
+        
+        if (isNaN(userVal)) return;
+
+        const feedback = document.getElementById('feedback');
+        
+        if (userVal === correctAnswer) {
+            score++;
+            feedback.style.color = "#28a745";
+            feedback.innerText = "Correct! ✨";
+        } else {
+            feedback.style.color = "#dc3545";
+            feedback.innerText = `Incorrect. It was ${correctAnswer}`;
+        }
+
+        // Disable input briefly to prevent double-submitting
+        input.disabled = true;
+        setTimeout(() => {
+            input.disabled = false;
+            generateQuestion();
+        }, 1200);
+    }
+
+    // Allow "Enter" key to submit
+    document.getElementById('user-answer').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') checkAnswer();
+    });
+
+    function showResults() {
+        document.getElementById('quiz-step').classList.add('hidden');
+        document.getElementById('result-step').classList.remove('hidden');
+        document.getElementById('final-score').innerText = `${score} / 10`;
+        
+        let comment = score > 7 ? "Excellent work!" : "Keep practicing!";
+        document.getElementById('final-comment').innerText = comment;
+    }
+</script>
+
+</body>
+</html>
