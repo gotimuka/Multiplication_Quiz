@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Multiplication Master: Bunny's Carrots</title>
+    <title>Multiplication Master: Feed the Bunny</title>
     <style>
         body { 
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
@@ -26,7 +26,8 @@
             border-radius: 20px;
             box-shadow: 0 8px 15px rgba(0,0,0,0.1);
             border: 5px solid white;
-            background-color: white; /* Shows white box if image fails to load */
+            background-color: white;
+            transition: transform 0.2s ease;
         }
         .card { 
             background: white; 
@@ -45,7 +46,7 @@
         #feedback { margin-top: 15px; font-size: 1.2rem; font-weight: bold; min-height: 1.5rem; }
         #progress { color: #666; font-size: 0.9rem; margin-bottom: 5px; }
         #question-text { font-size: 2.5rem; margin: 10px 0; color: #333; }
-        #bunny-status { font-weight: bold; color: #2d5a27; margin-top: 10px; background: rgba(255,255,255,0.5); padding: 5px 15px; border-radius: 20px; display: inline-block; }
+        #bunny-status { font-weight: bold; color: #2d5a27; margin-top: 10px; background: rgba(255,255,255,0.5); padding: 5px 15px; border-radius: 20px; display: inline-block; min-height: 1.2rem; }
     </style>
 </head>
 <body>
@@ -53,7 +54,7 @@
     <div class="bunny-container">
         <img src="waiting.png" alt="Bunny" class="bunny-photo" id="mainBunny">
         <br>
-        <p id="bunny-status">Help the bunny get carrots!</p>
+        <p id="bunny-status">Ready to start?</p>
     </div>
 
     <div class="card">
@@ -81,10 +82,11 @@
     </div>
 
 <script>
-    // --- UPDATED FILENAMES ---
+    // --- FILE NAMES ---
     const IMG_WAITING = "waiting.png";
     const IMG_HAPPY   = "happy.png"; 
     const IMG_SAD     = "sad.png";
+    const IMG_FULL    = "full.png";
 
     let maxTable, currentQuestion = 0, score = 0, correctAnswer, easyCount = 0;
     const bunnyImg = document.getElementById('mainBunny');
@@ -92,13 +94,11 @@
 
     function startQuiz() {
         maxTable = parseInt(document.getElementById('max-num').value);
-        if (isNaN(maxTable) || maxTable < 1 || maxTable > 12) return alert("Please pick a number between 1 and 12");
+        if (isNaN(maxTable) || maxTable < 1 || maxTable > 12) return alert("Pick 1-12");
         
         document.getElementById('setup-step').classList.add('hidden');
         document.getElementById('quiz-step').classList.remove('hidden');
-        
-        // Ensure waiting bunny is shown at start
-        bunnyImg.src = IMG_WAITING;
+        statusText.innerText = "Feed the bunny!";
         generateQuestion();
     }
 
@@ -111,26 +111,20 @@
         document.getElementById('feedback').innerText = '';
         document.getElementById('user-answer').disabled = false;
         document.getElementById('user-answer').focus();
+        
+        // Reset bunny to "waiting" for each new question
+        bunnyImg.src = IMG_WAITING;
+        bunnyImg.style.transform = "scale(1)";
 
         let n1, n2, isEasy = true;
-        
-        // Logical filter for 1s and 10s
         while (isEasy) {
             n1 = Math.floor(Math.random() * maxTable) + 1;
             n2 = Math.floor(Math.random() * 12) + 1;
             const involvesEasy = (n1 === 1 || n1 === 10 || n2 === 1 || n2 === 10);
-            
             if (involvesEasy) {
-                if (easyCount < 1) { 
-                    easyCount++; 
-                    isEasy = false; 
-                }
-                // If we already used our 1 easy question, the loop continues to re-roll
-            } else { 
-                isEasy = false; 
-            }
+                if (easyCount < 1) { easyCount++; isEasy = false; }
+            } else { isEasy = false; }
         }
-        
         correctAnswer = n1 * n2;
         document.getElementById('question-text').innerText = `${n1} × ${n2}`;
     }
@@ -141,18 +135,21 @@
         if (isNaN(val)) return;
 
         const fb = document.getElementById('feedback');
-        inputField.disabled = true; // Prevent double-tapping
+        inputField.disabled = true;
 
         if (val === correctAnswer) {
             score++;
+            bunnyImg.src = IMG_HAPPY;
+            bunnyImg.style.transform = "scale(1.1)"; // Pop effect
             fb.style.color = "#28a745";
             fb.innerText = "Correct! ✨";
         } else {
+            bunnyImg.src = IMG_SAD;
             fb.style.color = "#dc3545";
-            fb.innerText = `Incorrect! It was ${correctAnswer}`;
+            fb.innerText = `Oops! It was ${correctAnswer}`;
         }
 
-        setTimeout(generateQuestion, 1200);
+        setTimeout(generateQuestion, 1500); // Wait 1.5s so they see the bunny's reaction
     }
 
     function showResults() {
@@ -160,18 +157,17 @@
         document.getElementById('result-step').classList.remove('hidden');
         document.getElementById('final-score').innerText = `${score}/10`;
 
-        if (score > 5) {
-            bunnyImg.src = IMG_HAPPY;
-            statusText.innerText = "YUM! The bunny got a carrot!";
-            document.getElementById('final-comment').innerText = "Great job! The bunny is so happy!";
+        if (score >= 5) {
+            bunnyImg.src = IMG_FULL;
+            statusText.innerText = "The bunny is full! 🥕";
+            document.getElementById('final-comment').innerText = "Awesome job! You're a math pro!";
         } else {
             bunnyImg.src = IMG_SAD;
-            statusText.innerText = "Oh no, the bunny is still hungry...";
-            document.getElementById('final-comment').innerText = "Practice more to feed the bunny!";
+            statusText.innerText = "Bunny is still hungry...";
+            document.getElementById('final-comment').innerText = "Try again to feed the bunny!";
         }
     }
 
-    // Keypress support for computers
     document.getElementById('user-answer').addEventListener('keypress', (e) => {
         if (e.key === 'Enter') checkAnswer();
     });
