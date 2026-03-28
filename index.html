@@ -26,7 +26,7 @@
             border-radius: 20px;
             box-shadow: 0 8px 15px rgba(0,0,0,0.1);
             border: 5px solid white;
-            transition: transform 0.3s ease;
+            background-color: white; /* Shows white box if image fails to load */
         }
         .card { 
             background: white; 
@@ -45,13 +45,15 @@
         #feedback { margin-top: 15px; font-size: 1.2rem; font-weight: bold; min-height: 1.5rem; }
         #progress { color: #666; font-size: 0.9rem; margin-bottom: 5px; }
         #question-text { font-size: 2.5rem; margin: 10px 0; color: #333; }
+        #bunny-status { font-weight: bold; color: #2d5a27; margin-top: 10px; background: rgba(255,255,255,0.5); padding: 5px 15px; border-radius: 20px; display: inline-block; }
     </style>
 </head>
 <body>
 
     <div class="bunny-container">
-        <img src="https://placehold.co/400x400/white/28a745?text=Bunny+Waiting" alt="Bunny" class="bunny-photo" id="mainBunny">
-        <p id="bunny-status" style="font-weight: bold; color: white; margin-top: 10px;">Help the bunny get carrots!</p>
+        <img src="waiting.png" alt="Bunny" class="bunny-photo" id="mainBunny">
+        <br>
+        <p id="bunny-status">Help the bunny get carrots!</p>
     </div>
 
     <div class="card">
@@ -65,7 +67,7 @@
         <div id="quiz-step" class="hidden">
             <p id="progress">Question 1 of 10</p>
             <div id="question-text">? x ?</div>
-            <input type="number" id="user-answer" pattern="\d*">
+            <input type="number" id="user-answer" pattern="\d*" inputmode="numeric">
             <button id="submit-btn" onclick="checkAnswer()">Submit</button>
             <div id="feedback"></div>
         </div>
@@ -79,7 +81,7 @@
     </div>
 
 <script>
-    // --- IMAGE LINKS: UPDATE THESE TO YOUR GITHUB FILENAMES ---
+    // --- UPDATED FILENAMES ---
     const IMG_WAITING = "waiting.png";
     const IMG_HAPPY   = "happy.png"; 
     const IMG_SAD     = "sad.png";
@@ -90,10 +92,12 @@
 
     function startQuiz() {
         maxTable = parseInt(document.getElementById('max-num').value);
-        if (maxTable < 1 || maxTable > 12) return alert("Pick 1-12");
+        if (isNaN(maxTable) || maxTable < 1 || maxTable > 12) return alert("Please pick a number between 1 and 12");
         
         document.getElementById('setup-step').classList.add('hidden');
         document.getElementById('quiz-step').classList.remove('hidden');
+        
+        // Ensure waiting bunny is shown at start
         bunnyImg.src = IMG_WAITING;
         generateQuestion();
     }
@@ -105,33 +109,47 @@
         document.getElementById('progress').innerText = `Question ${currentQuestion} of 10`;
         document.getElementById('user-answer').value = '';
         document.getElementById('feedback').innerText = '';
+        document.getElementById('user-answer').disabled = false;
         document.getElementById('user-answer').focus();
 
         let n1, n2, isEasy = true;
+        
+        // Logical filter for 1s and 10s
         while (isEasy) {
             n1 = Math.floor(Math.random() * maxTable) + 1;
             n2 = Math.floor(Math.random() * 12) + 1;
             const involvesEasy = (n1 === 1 || n1 === 10 || n2 === 1 || n2 === 10);
+            
             if (involvesEasy) {
-                if (easyCount < 1) { easyCount++; isEasy = false; }
-            } else { isEasy = false; }
+                if (easyCount < 1) { 
+                    easyCount++; 
+                    isEasy = false; 
+                }
+                // If we already used our 1 easy question, the loop continues to re-roll
+            } else { 
+                isEasy = false; 
+            }
         }
+        
         correctAnswer = n1 * n2;
         document.getElementById('question-text').innerText = `${n1} × ${n2}`;
     }
 
     function checkAnswer() {
-        const val = parseInt(document.getElementById('user-answer').value);
+        const inputField = document.getElementById('user-answer');
+        const val = parseInt(inputField.value);
         if (isNaN(val)) return;
 
         const fb = document.getElementById('feedback');
+        inputField.disabled = true; // Prevent double-tapping
+
         if (val === correctAnswer) {
             score++;
             fb.style.color = "#28a745";
             fb.innerText = "Correct! ✨";
         } else {
             fb.style.color = "#dc3545";
-            fb.innerText = `Incorrect! (${correctAnswer})`;
+            fb.innerText = `Incorrect! It was ${correctAnswer}`;
         }
 
         setTimeout(generateQuestion, 1200);
@@ -153,6 +171,7 @@
         }
     }
 
+    // Keypress support for computers
     document.getElementById('user-answer').addEventListener('keypress', (e) => {
         if (e.key === 'Enter') checkAnswer();
     });
