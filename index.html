@@ -3,140 +3,159 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Multiplication Master Pro</title>
+    <title>Multiplication Master: Bunny's Carrots</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; justify-content: center; padding-top: 50px; background-color: #eef2f3; }
-        .card { background: white; padding: 2.5rem; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
-        h2 { color: #333; margin-bottom: 20px; }
-        input { padding: 12px; width: 80px; font-size: 1.2rem; margin: 15px; border: 2px solid #ddd; border-radius: 8px; text-align: center; }
-        input:focus { border-color: #007bff; outline: none; }
-        button { padding: 12px 24px; background-color: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: bold; transition: 0.2s; }
-        button:hover { background-color: #0056b3; transform: translateY(-1px); }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            flex-direction: column; 
+            padding: 20px 0;
+            background-color: #A4D6A4; /* Leaf Green */
+            margin: 0;
+            min-height: 100vh;
+        }
+        .bunny-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .bunny-photo {
+            max-width: 220px;
+            height: auto;
+            border-radius: 20px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+            border: 5px solid white;
+            transition: transform 0.3s ease;
+        }
+        .card { 
+            background: white; 
+            padding: 2rem; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+            width: 85%; 
+            max-width: 350px; 
+            text-align: center; 
+        }
+        h2 { color: #2d5a27; margin-top: 0; }
+        input { padding: 12px; width: 80px; font-size: 1.5rem; margin: 15px; border: 2px solid #ddd; border-radius: 8px; text-align: center; }
+        button { padding: 12px 24px; background-color: #28a745; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 1.1rem; font-weight: bold; width: 100%; }
+        button:hover { background-color: #218838; }
         .hidden { display: none; }
-        #feedback { margin-top: 20px; font-size: 1.1rem; height: 1.5rem; }
-        #progress { color: #666; font-size: 0.9rem; margin-bottom: 10px; }
+        #feedback { margin-top: 15px; font-size: 1.2rem; font-weight: bold; min-height: 1.5rem; }
+        #progress { color: #666; font-size: 0.9rem; margin-bottom: 5px; }
+        #question-text { font-size: 2.5rem; margin: 10px 0; color: #333; }
     </style>
 </head>
 <body>
 
-<div class="card">
-    <div id="setup-step">
-        <h2>Quiz Settings</h2>
-        <p>Enter max table (1-12):</p>
-        <input type="number" id="max-num" min="1" max="12" value="12">
-        <br>
-        <button onclick="startQuiz()">Start Quiz</button>
+    <div class="bunny-container">
+        <img src="https://placehold.co/400x400/white/28a745?text=Bunny+Waiting" alt="Bunny" class="bunny-photo" id="mainBunny">
+        <p id="bunny-status" style="font-weight: bold; color: white; margin-top: 10px;">Help the bunny get carrots!</p>
     </div>
 
-    <div id="quiz-step" class="hidden">
-        <p id="progress">Question 1 of 10</p>
-        <h1 id="question-text">-- x --</h1>
-        <input type="number" id="user-answer" placeholder="?">
-        <br>
-        <button id="submit-btn" onclick="checkAnswer()">Submit</button>
-        <div id="feedback"></div>
-    </div>
+    <div class="card">
+        <div id="setup-step">
+            <h2>Math Quiz</h2>
+            <p>Enter max table (1-12):</p>
+            <input type="number" id="max-num" min="1" max="12" value="5">
+            <button onclick="startQuiz()">Start Quiz!</button>
+        </div>
 
-    <div id="result-step" class="hidden">
-        <h2>Quiz Complete!</h2>
-        <h1 id="final-score" style="color: #007bff;">0/10</h1>
-        <p id="final-comment"></p>
-        <button onclick="location.reload()">Restart</button>
+        <div id="quiz-step" class="hidden">
+            <p id="progress">Question 1 of 10</p>
+            <div id="question-text">? x ?</div>
+            <input type="number" id="user-answer" pattern="\d*">
+            <button id="submit-btn" onclick="checkAnswer()">Submit</button>
+            <div id="feedback"></div>
+        </div>
+
+        <div id="result-step" class="hidden">
+            <h2 id="result-header">Quiz Over!</h2>
+            <h1 id="final-score" style="font-size: 3rem; margin: 10px 0;">0/10</h1>
+            <p id="final-comment"></p>
+            <button onclick="location.reload()">Try Again</button>
+        </div>
     </div>
-</div>
 
 <script>
-    let maxTable, currentQuestion = 0, score = 0, correctAnswer;
-    let easyQuestionCount = 0; // Tracks questions involving 1 or 10
+    // --- IMAGE LINKS: UPDATE THESE TO YOUR GITHUB FILENAMES ---
+    const IMG_WAITING = "waiting.png";
+    const IMG_HAPPY   = "happy.png"; 
+    const IMG_SAD     = "sad.png";
+
+    let maxTable, currentQuestion = 0, score = 0, correctAnswer, easyCount = 0;
+    const bunnyImg = document.getElementById('mainBunny');
+    const statusText = document.getElementById('bunny-status');
 
     function startQuiz() {
         maxTable = parseInt(document.getElementById('max-num').value);
-        if (isNaN(maxTable) || maxTable < 1 || maxTable > 12) {
-            alert("Please enter a valid number between 1 and 12");
-            return;
-        }
+        if (maxTable < 1 || maxTable > 12) return alert("Pick 1-12");
+        
         document.getElementById('setup-step').classList.add('hidden');
         document.getElementById('quiz-step').classList.remove('hidden');
+        bunnyImg.src = IMG_WAITING;
         generateQuestion();
     }
 
     function generateQuestion() {
-        if (currentQuestion >= 10) {
-            showResults();
-            return;
-        }
-
+        if (currentQuestion >= 10) return showResults();
+        
         currentQuestion++;
         document.getElementById('progress').innerText = `Question ${currentQuestion} of 10`;
         document.getElementById('user-answer').value = '';
         document.getElementById('feedback').innerText = '';
         document.getElementById('user-answer').focus();
 
-        let n1, n2;
-        let isEasy = true;
-
-        // Loop until we find a valid question based on your rules
+        let n1, n2, isEasy = true;
         while (isEasy) {
             n1 = Math.floor(Math.random() * maxTable) + 1;
             n2 = Math.floor(Math.random() * 12) + 1;
-
-            const involvesEasyNum = (n1 === 1 || n1 === 10 || n2 === 1 || n2 === 10);
-
-            if (involvesEasyNum) {
-                // Only allow if we haven't hit the limit (1)
-                if (easyQuestionCount < 1) {
-                    easyQuestionCount++;
-                    isEasy = false;
-                }
-                // Otherwise, the loop continues and "re-rolls"
-            } else {
-                // Not an easy number, so it's a good question
-                isEasy = false;
-            }
+            const involvesEasy = (n1 === 1 || n1 === 10 || n2 === 1 || n2 === 10);
+            if (involvesEasy) {
+                if (easyCount < 1) { easyCount++; isEasy = false; }
+            } else { isEasy = false; }
         }
-
         correctAnswer = n1 * n2;
         document.getElementById('question-text').innerText = `${n1} × ${n2}`;
     }
 
     function checkAnswer() {
-        const input = document.getElementById('user-answer');
-        const userVal = parseInt(input.value);
-        
-        if (isNaN(userVal)) return;
+        const val = parseInt(document.getElementById('user-answer').value);
+        if (isNaN(val)) return;
 
-        const feedback = document.getElementById('feedback');
-        
-        if (userVal === correctAnswer) {
+        const fb = document.getElementById('feedback');
+        if (val === correctAnswer) {
             score++;
-            feedback.style.color = "#28a745";
-            feedback.innerText = "Correct! ✨";
+            fb.style.color = "#28a745";
+            fb.innerText = "Correct! ✨";
         } else {
-            feedback.style.color = "#dc3545";
-            feedback.innerText = `Incorrect. It was ${correctAnswer}`;
+            fb.style.color = "#dc3545";
+            fb.innerText = `Incorrect! (${correctAnswer})`;
         }
 
-        // Disable input briefly to prevent double-submitting
-        input.disabled = true;
-        setTimeout(() => {
-            input.disabled = false;
-            generateQuestion();
-        }, 1200);
+        setTimeout(generateQuestion, 1200);
     }
-
-    // Allow "Enter" key to submit
-    document.getElementById('user-answer').addEventListener('keypress', function (e) {
-        if (e.key === 'Enter') checkAnswer();
-    });
 
     function showResults() {
         document.getElementById('quiz-step').classList.add('hidden');
         document.getElementById('result-step').classList.remove('hidden');
-        document.getElementById('final-score').innerText = `${score} / 10`;
-        
-        let comment = score > 7 ? "Excellent work!" : "Keep practicing!";
-        document.getElementById('final-comment').innerText = comment;
+        document.getElementById('final-score').innerText = `${score}/10`;
+
+        if (score > 5) {
+            bunnyImg.src = IMG_HAPPY;
+            statusText.innerText = "YUM! The bunny got a carrot!";
+            document.getElementById('final-comment').innerText = "Great job! The bunny is so happy!";
+        } else {
+            bunnyImg.src = IMG_SAD;
+            statusText.innerText = "Oh no, the bunny is still hungry...";
+            document.getElementById('final-comment').innerText = "Practice more to feed the bunny!";
+        }
     }
+
+    document.getElementById('user-answer').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') checkAnswer();
+    });
 </script>
 
 </body>
